@@ -222,11 +222,15 @@ function renderFilteredScenarios(filtered) {
 
           if (role === 'GM') {
             roleClass += ' role-gm';
+            if (scenario.HO) {
+              roleText = `GM ： ${escapeHtml(scenario.HO)}`;
+              hoDisplayed = true;
+            }
           } else if (role === 'PL') {
             roleClass += ' role-pl';
             // PL役の場合、HO情報を含める
             if (scenario.HO) {
-              roleText = `PL: ${escapeHtml(scenario.HO)}`;
+              roleText = `PL ： ${escapeHtml(scenario.HO)}`;
               hoDisplayed = true;
             }
           } else if (role === '視聴済み') {
