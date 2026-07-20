@@ -50,6 +50,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 });
 
+function compareScenarioNames(a, b) {
+  const nameA = (a?.name ?? '').toString().trim();
+  const nameB = (b?.name ?? '').toString().trim();
+
+  return nameA.localeCompare(nameB, 'ja', {
+    sensitivity: 'base',
+    numeric: true,
+    usage: 'sort'
+  });
+}
+
 // 表示データ読み込み
 async function loadScenarios() {
   try {
@@ -59,7 +70,7 @@ async function loadScenarios() {
     // 6版のシナリオデータを読み込む
     const coc6th_response = await fetch('./data/coc6th.json');
     const coc6th_data = await coc6th_response.json();
-    coc6th_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    coc6th_data.sort(compareScenarioNames);
     coc6th_data.forEach(scenario => {
       scenario.system = 'coc6th';
     });
@@ -67,7 +78,7 @@ async function loadScenarios() {
     // 7版のシナリオデータを読み込む
     const coc7th_response = await fetch('./data/coc7th.json');
     const coc7th_data = await coc7th_response.json();
-    coc7th_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    coc7th_data.sort(compareScenarioNames);
     coc7th_data.forEach(scenario => {
       scenario.system = 'coc7th';
     });
@@ -75,7 +86,7 @@ async function loadScenarios() {
     // エモクロアのシナリオデータを読み込む
     const emoklore_response = await fetch('./data/emoklore.json');
     const emoklore_data = await emoklore_response.json();
-    emoklore_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    emoklore_data.sort(compareScenarioNames);
     emoklore_data.forEach(scenario => {
       scenario.system = 'emoklore';
     });
@@ -84,7 +95,7 @@ async function loadScenarios() {
     console.log('システム情報:', systemInfo);
     const madamis_response = await fetch('./data/madamis.json');
     const madamis_data = await madamis_response.json();
-    madamis_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    madamis_data.sort(compareScenarioNames);
     madamis_data.forEach(scenario => {
       scenario.system = 'madamis';
     });
@@ -92,7 +103,7 @@ async function loadScenarios() {
     // DX3rdのシナリオデータを読み込む
     const dx3rd_response = await fetch('./data/dx3rd.json');
     const dx3rd_data = await dx3rd_response.json();
-    dx3rd_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    dx3rd_data.sort(compareScenarioNames);
     dx3rd_data.forEach(scenario => {
       scenario.system = 'dx3rd';
     });
@@ -100,7 +111,7 @@ async function loadScenarios() {
     // インセインのシナリオデータを読み込む
     const insane_response = await fetch('./data/insane.json');
     const insane_data = await insane_response.json();
-    insane_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    insane_data.sort(compareScenarioNames);
     insane_data.forEach(scenario => {
       scenario.system = 'insane';
     });
@@ -108,7 +119,7 @@ async function loadScenarios() {
     // フタリソウサのシナリオデータを読み込む
     const futarisousa_response = await fetch('./data/futarisousa.json');
     const futarisousa_data = await futarisousa_response.json();
-    futarisousa_data.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    futarisousa_data.sort(compareScenarioNames);
     futarisousa_data.forEach(scenario => {
       scenario.system = 'futarisousa';
     });
@@ -116,6 +127,7 @@ async function loadScenarios() {
     // その他のシナリオデータも同様に読み込む...
     const other_response = await fetch('./data/other.json');
     const other_data = await other_response.json();
+    other_data.sort(compareScenarioNames);
     other_data.forEach(scenario => {
       scenario.system = 'other';
     });
@@ -146,9 +158,9 @@ function filterScenarios() {
     );
   }
 
-  // ソート（デフォルト：最新順）
+  // ソート（デフォルト：名前順）
   const sortByElement = document.getElementById('sortBy');
-  const sortBy = sortByElement ? sortByElement.value : 'date-desc';
+  const sortBy = sortByElement ? sortByElement.value : 'name';
   switch (sortBy) {
     case 'date-desc':
       filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
