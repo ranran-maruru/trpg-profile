@@ -21,14 +21,13 @@ h1 {
 
 /* ヘッダー */
 .header {
-    margin: 0 auto 20px auto;
-    width: 100%;
+    max-width: 1000px;
     display: flex;
     flex-direction: row;
     justify-content: flex-start;
     align-items: center;
     gap: 20px;
-    margin-bottom: 20px;
+    margin: 0 auto 20px auto;
 }
 
 .header-icon {
