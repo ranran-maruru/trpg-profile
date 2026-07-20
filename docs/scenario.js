@@ -4,25 +4,14 @@ let scenarios = [];
 let editingId = null;
 let systemInfo = [];
 let activeSystemFilter = 'all'; // アクティブなシステムフィルタ
+let activeTabId = 'tab-1'; // アクティブなタブ
 
 // 初期化
 document.addEventListener('DOMContentLoaded', async () => {
   await loadScenarios();
-  document.getElementById('searchInput').addEventListener('input', filterScenarios);
-
-  // フィルタータグのクリックハンドラ
-  const filterTags = document.querySelectorAll('.filter-tag');
-  filterTags.forEach(tag => {
-    tag.addEventListener('click', () => {
-      // 選択状態を更新
-      filterTags.forEach(t => t.classList.remove('selected'));
-      tag.classList.add('selected');
-
-      // アクティブなフィルタを更新
-      activeSystemFilter = tag.dataset.filter;
-      filterScenarios();
-    });
-  });
+  bindActiveSearchInput();
+  bindFilterTagInteractions();
+  updateTabUI();
 
   // タブ切り替えの処理
   const tabContainer = document.querySelector('.tabs');
@@ -42,10 +31,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       tabContents.forEach(tabContent => {
         tabContent.classList.remove('selected');
       });
-      document.getElementById(tabMenuItem.dataset.id).classList.add('selected');
+      activeTabId = tabMenuItem.dataset.id;
+      document.getElementById(activeTabId).classList.add('selected');
 
       // スライドインジケーターの位置を更新
       slideIndicator.style.transform = `translateX(${index * 100}%)`;
+      bindActiveSearchInput();
+      updateTabUI();
+      filterScenarios();
     });
   });
 });
@@ -143,6 +136,10 @@ async function loadScenarios() {
 
 // フィルタリングと表示
 function filterScenarios() {
+  const activeTab = document.querySelector('.tab-content.selected');
+  const searchInput = activeTab?.querySelector('.search-box input');
+  const searchValue = searchInput ? searchInput.value : '';
+
   let filtered = [...scenarios];
 
   // システムフィルタ
@@ -150,8 +147,14 @@ function filterScenarios() {
     filtered = filtered.filter(s => s.system === activeSystemFilter);
   }
 
+  // タブフィルタ
+  if (activeTabId === 'tab-2') {
+    console.log('GMタブが選択されました', filtered);
+    filtered = filtered.filter(s => s.role && s.role.includes('GM') || (s.role && s.role.some(r => r.startsWith('GM：'))));
+  }
+
   // 検索フィルタ
-  const searchText = document.getElementById('searchInput').value.toLowerCase();
+  const searchText = searchValue.toLowerCase();
   if (searchText) {
     filtered = filtered.filter(s =>
       s.name.toLowerCase().includes(searchText)
@@ -178,19 +181,93 @@ function filterScenarios() {
 
 // シナリオを表示
 function renderScenarios() {
+  updateTabUI();
   filterScenarios();
   // updateStats();
 }
 
+function bindActiveSearchInput() {
+  const activeTab = document.querySelector('.tab-content.selected');
+  const searchInput = activeTab?.querySelector('.search-box input');
+  if (!searchInput) return;
+
+  const currentInput = document.querySelector('.search-box input[data-bound="true"]');
+  if (currentInput && currentInput !== searchInput) {
+    currentInput.removeAttribute('data-bound');
+  }
+
+  searchInput.setAttribute('data-bound', 'true');
+  searchInput.removeEventListener('input', filterScenarios);
+  searchInput.addEventListener('input', filterScenarios);
+}
+
+function bindFilterTagInteractions() {
+  const tabContainer = document.querySelector('.tab-container');
+  if (!tabContainer) return;
+
+  tabContainer.onclick = (event) => {
+    const filterTag = event.target.closest('.filter-tag');
+    if (!filterTag) return;
+
+    const activeTab = document.querySelector('.tab-content.selected');
+    const filterTags = activeTab?.querySelectorAll('.filter-tag');
+    if (!filterTags) return;
+
+    filterTags.forEach(tag => tag.classList.remove('selected'));
+    filterTag.classList.add('selected');
+    activeSystemFilter = filterTag.dataset.filter || 'all';
+    filterScenarios();
+  };
+}
+
+function updateTabUI() {
+  const activeTab = document.querySelector('.tab-content.selected');
+  const searchInput = activeTab?.querySelector('.search-box input');
+  if (!searchInput) return;
+
+  const emptyState = activeTab?.querySelector('.empty-state');
+  const emptyStateMessage = emptyState?.querySelector('p');
+  const emptyStateIcon = emptyState?.querySelector('.empty-state-icon');
+
+  if (activeTabId === 'tab-2') {
+    searchInput.placeholder = 'GMできるシナリオ名で検索';
+    if (emptyStateMessage) emptyStateMessage.textContent = 'GMできるシナリオがまだありません。';
+    if (emptyStateIcon) emptyStateIcon.textContent = '🎭';
+  } else if (activeTabId === 'tab-3') {
+    searchInput.placeholder = '行きたいシナリオ名で検索';
+    if (emptyStateMessage) emptyStateMessage.textContent = '行きたいシナリオはまだありません。';
+    if (emptyStateIcon) emptyStateIcon.textContent = '🗺️';
+  } else {
+    searchInput.placeholder = 'シナリオ名で検索';
+    if (emptyStateMessage) emptyStateMessage.textContent = '通過済みシナリオがまだありません。';
+    if (emptyStateIcon) emptyStateIcon.textContent = '📚';
+  }
+
+  const filterTags = activeTab?.querySelectorAll('.filter-tag');
+  filterTags?.forEach(tag => {
+    const isSelected = (tag.dataset.filter || 'all') === activeSystemFilter;
+    tag.classList.toggle('selected', isSelected);
+  });
+}
+
 // フィルタされたシナリオを表示
 function renderFilteredScenarios(filtered) {
-  const grid = document.getElementById('scenariosGrid');
+  const activeTab = document.querySelector('.tab-content.selected');
+  const grid = activeTab?.querySelector('.scenarios-grid');
+  if (!grid) return;
 
   if (filtered.length === 0) {
+    const emptyStateIcon = activeTabId === 'tab-2' ? '🎭' : activeTabId === 'tab-3' ? '🗺️' : '📚';
+    const emptyStateMessage = activeTabId === 'tab-2'
+      ? 'GMできるシナリオがまだありません。'
+      : activeTabId === 'tab-3'
+        ? '行きたいシナリオはまだありません。'
+        : '通過済みシナリオがまだありません。';
+
     grid.innerHTML = `
             <div class="empty-state">
-                <div class="empty-state-icon">🔍</div>
-                <p>該当するシナリオがありません。</p>
+                <div class="empty-state-icon">${emptyStateIcon}</div>
+                <p>${emptyStateMessage}</p>
             </div>
         `;
     return;
@@ -220,12 +297,8 @@ function renderFilteredScenarios(filtered) {
           let roleClass = 'badge role-badge';
           let roleText = escapeHtml(role);
 
-          if (role === 'GM') {
+          if (role.startsWith('GM')) {
             roleClass += ' role-gm';
-            if (scenario.HO) {
-              roleText = `GM ： ${escapeHtml(scenario.HO)}`;
-              hoDisplayed = true;
-            }
           } else if (role === 'PL') {
             roleClass += ' role-pl';
             // PL役の場合、HO情報を含める
