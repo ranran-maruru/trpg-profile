@@ -1,6 +1,7 @@
 
 // グローバル変数
 let scenarios = [];
+let wantToGoScenarios = [];
 let editingId = null;
 let systemInfo = [];
 let activeSystemFilter = 'all'; // アクティブなシステムフィルタ
@@ -125,6 +126,16 @@ async function loadScenarios() {
       scenario.system = 'other';
     });
 
+    // 行きたいシナリオ用データを読み込む
+    const wantToGo_response = await fetch('./data/want_to_go.json');
+    wantToGoScenarios = await wantToGo_response.json();
+    wantToGoScenarios.sort(compareScenarioNames);
+    wantToGoScenarios.forEach(scenario => {
+      if (!scenario.system) {
+        scenario.system = 'other';
+      }
+    });
+
     // シナリオデータを統合して表示
     scenarios = [...coc6th_data, ...coc7th_data, ...emoklore_data, ...madamis_data, ...dx3rd_data, ...insane_data, ...futarisousa_data, ...other_data];
     renderScenarios();
@@ -140,7 +151,8 @@ function filterScenarios() {
   const searchInput = activeTab?.querySelector('.search-box input');
   const searchValue = searchInput ? searchInput.value : '';
 
-  let filtered = [...scenarios];
+  const dataSource = activeTabId === 'tab-3' ? wantToGoScenarios : scenarios;
+  let filtered = [...dataSource];
 
   // システムフィルタ
   if (activeSystemFilter !== 'all') {
