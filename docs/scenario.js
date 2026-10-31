@@ -4,15 +4,56 @@ let scenarios = [];
 let wantToGoScenarios = [];
 let editingId = null;
 let systemInfo = [];
-let activeSystemFilter = 'all'; // アクティブなシステムフィルタ
-let activeTabId = 'tab-1'; // アクティブなタブ
+
+// タブごとの一覧表示の設定
+const listViews = [
+  {
+    // 通過済みリスト
+    tabId: 'tab-1',
+    gridId: 'scenariosGrid',
+    searchInputId: 'searchInput',
+    emptyIcon: '📚',
+    emptyMessage: '該当するシナリオがありません。',
+    baseFilter: null, // 全シナリオが対象
+    activeSystemFilter: 'all',
+  },
+  {
+    // GMできるシナリオ（GMラベルが付いているものだけ）
+    tabId: 'tab-2',
+    gridId: 'gmScenariosGrid',
+    searchInputId: 'gmSearchInput',
+    emptyIcon: '🎲',
+    emptyMessage: '該当するGMシナリオがありません。',
+    baseFilter: s => Array.isArray(s.role) && s.role.includes('GM'),
+    activeSystemFilter: 'all',
+  },
+];
 
 // 初期化
 document.addEventListener('DOMContentLoaded', async () => {
+  // 一覧ごとの検索・フィルタのハンドラを設定
+  listViews.forEach(view => {
+    const searchInput = document.getElementById(view.searchInputId);
+    if (searchInput) {
+      searchInput.addEventListener('input', () => filterScenarios(view));
+    }
+
+    // フィルタータグのクリックハンドラ（タブ内に限定）
+    const filterTags = document.querySelectorAll(`#${view.tabId} .filter-tag`);
+    filterTags.forEach(tag => {
+      tag.addEventListener('click', () => {
+        // 選択状態を更新
+        filterTags.forEach(t => t.classList.remove('selected'));
+        tag.classList.add('selected');
+
+        // アクティブなフィルタを更新
+        view.activeSystemFilter = tag.dataset.filter;
+        filterScenarios(view);
+      });
+    });
+  });
+
   await loadScenarios();
-  bindActiveSearchInput();
-  bindFilterTagInteractions();
-  updateTabUI();
 
   // タブ切り替えの処理
   const tabContainer = document.querySelector('.tabs');
@@ -146,6 +187,19 @@ async function loadScenarios() {
   }
 }
 
+// 名前順の比較用キー（全角英数字を半角に揃え、前後の空白を落とす）
+// reading（よみがな）があればそちらを使う。漢字は文字コード順に並んでしまうため
+function nameKey(scenario) {
+  const key = scenario.reading || scenario.name || '';
+  return String(key).normalize('NFKC').trim();
+}
+
+// 名前で比較（数字は数値として扱うので「31」で始まるシリーズがまとまる）
+// 同名（HO違いなど）はデータの記載順を保つ（Array#sort は安定ソート）
+function compareByName(a, b) {
+  return nameKey(a).localeCompare(nameKey(b), 'ja', { numeric: true });
+}
+
 // フィルタリングと表示
 function filterScenarios() {
   const activeTab = document.querySelector('.tab-content.selected');
@@ -155,9 +209,14 @@ function filterScenarios() {
   const dataSource = activeTabId === 'tab-3' ? wantToGoScenarios : scenarios;
   let filtered = [...dataSource];
 
+  // 一覧ごとの絞り込み（GMできるシナリオなど）
+  if (view.baseFilter) {
+    filtered = filtered.filter(view.baseFilter);
+  }
+
   // システムフィルタ
-  if (activeSystemFilter !== 'all') {
-    filtered = filtered.filter(s => s.system === activeSystemFilter);
+  if (view.activeSystemFilter !== 'all') {
+    filtered = filtered.filter(s => s.system === view.activeSystemFilter);
   }
 
   // タブフィルタ
@@ -170,7 +229,8 @@ function filterScenarios() {
   const searchText = searchValue.toLowerCase();
   if (searchText) {
     filtered = filtered.filter(s =>
-      s.name.toLowerCase().includes(searchText)
+      s.name.toLowerCase().includes(searchText) ||
+      (s.reading || '').toLowerCase().includes(searchText)
     );
   }
 
@@ -188,14 +248,17 @@ function filterScenarios() {
       filtered.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
       break;
   }
+  // 並び順は名前順で固定
+  filtered.sort(compareByName);
 
-  renderFilteredScenarios(filtered);
+  renderFilteredScenarios(filtered, view);
 }
 
 // シナリオを表示
 function renderScenarios() {
   updateTabUI();
   filterScenarios();
+  listViews.forEach(view => filterScenarios(view));
   // updateStats();
 }
 
@@ -264,9 +327,8 @@ function updateTabUI() {
 }
 
 // フィルタされたシナリオを表示
-function renderFilteredScenarios(filtered) {
-  const activeTab = document.querySelector('.tab-content.selected');
-  const grid = activeTab?.querySelector('.scenarios-grid');
+function renderFilteredScenarios(filtered, view) {
+  const grid = document.getElementById(view.gridId);
   if (!grid) return;
 
   if (filtered.length === 0) {
@@ -318,7 +380,7 @@ function renderFilteredScenarios(filtered) {
             roleClass += ' role-pl';
             // PL役の場合、HO情報を含める
             if (scenario.HO) {
-              roleText = `PL ： ${escapeHtml(scenario.HO)}`;
+              roleText = `PL： ${escapeHtml(scenario.HO)}`;
               hoDisplayed = true;
             }
           } else if (role === '視聴済み') {
@@ -336,7 +398,7 @@ function renderFilteredScenarios(filtered) {
                 <div class="scenario-meta-badges">
                     <span class="badge system-badge" style="color: ${systemColor}; background-color: ${systemBackgroundColor}; ">${systemIcon} ${escapeHtml(systemName)}</span>
                     ${roleHtml ? `<div class="scenario-role">${roleHtml}</div>` : ''}
-                    ${scenario.date ? `<span class="badge date-badge">${scenario.date}</span>` : ''}
+                    ${scenario.date === '準備中' ? `<span class="badge status-badge">準備中</span>` : ''}
                 </div>
             `;
       grid.appendChild(card);
@@ -356,11 +418,6 @@ function updateStats() {
 
 
 // ユーティリティ関数
-function formatDate(dateStr) {
-  const date = new Date(dateStr + 'T00:00:00');
-  return date.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
-}
-
 function escapeHtml(text) {
   const map = {
     '&': '&amp;',

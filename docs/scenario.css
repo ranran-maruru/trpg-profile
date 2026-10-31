@@ -168,6 +168,17 @@ h1 {
     margin-bottom: 12px;
 }
 
+.scenarios-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.scenarios-controls .search-box {
+    flex: 1;
+    min-width: 0;
+}
+
 .search-box {
     width: 100%;
 }
@@ -259,16 +270,9 @@ h1 {
 }
 
 .scenario-name > span:first-child {
-    font-size: 18px;
+    font-size: 14px;
     font-weight: bold;
     color: #333;
-}
-
-.scenario-title {
-    font-size: 18px;
-    font-weight: bold;
-    color: #333;
-    margin-bottom: 10px;
 }
 
 .scenario-meta {
@@ -384,11 +388,6 @@ h1 {
     background: #f0f0f0;
 }
 
-.date-badge {
-    background: #FFF;
-    color: #a0a0a0;
-    border: 1px solid #a0a0a0;
-}
 
 .role-badge {
     font-size: 11px;
@@ -410,6 +409,13 @@ h1 {
     background: #e7f5ff;
     color: #5c7cfa;
 } */
+
+/* 準備中バッジ */
+.status-badge {
+    background: #FFF;
+    color: #a0a0a0;
+    border: 1px solid #a0a0a0;
+}
 
 .modal {
     display: none;
@@ -486,6 +492,11 @@ h1 {
 
     .scenario-meta {
         grid-template-columns: 1fr;
+    }
+
+    .scenarios-controls {
+        flex-direction: column;
+        align-items: stretch;
     }
 }
 
