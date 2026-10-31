@@ -123,6 +123,7 @@ async function loadScenarios() {
     const other_data = await other_response.json();
     other_data.sort(compareScenarioNames);
     other_data.forEach(scenario => {
+      scenario.systemLabel = scenario.system;
       scenario.system = 'other';
     });
 
@@ -291,13 +292,15 @@ function renderFilteredScenarios(filtered) {
     const systemScenarios = filtered.filter(s => s.system === systems);
     if (systemScenarios.length === 0) return;
 
-    const systemColor = systemInfo[systems].color || '#ccc';
-    const systemBackgroundColor = systemInfo[systems].backgroundColor || '#f0f0f0';
-    const systemName = systemInfo[systems].name || '';
-    const systemIcon = systemInfo[systems].icon ? `<i class="fas ${systemInfo[systems].icon}"></i>` : '';
-
-
     systemScenarios.forEach(scenario => {
+      const scenarioSystemInfo = scenario.systemLabel
+        ? Object.values(systemInfo).find(info => info.name === scenario.systemLabel) || systemInfo[systems]
+        : systemInfo[systems];
+      const systemColor = scenarioSystemInfo.color || '#ccc';
+      const systemBackgroundColor = scenarioSystemInfo.backgroundColor || '#f0f0f0';
+      const systemName = scenario.systemLabel || scenarioSystemInfo.name || '';
+      const systemIcon = scenarioSystemInfo.icon ? `<i class="fas ${scenarioSystemInfo.icon}"></i>` : '';
+
       const card = document.createElement('div');
       card.className = 'scenario-card';
 
@@ -331,7 +334,7 @@ function renderFilteredScenarios(filtered) {
                     <span>${escapeHtml(scenario.name)} ${!hoDisplayed && scenario.HO ? ` / <span class="scenario-ho">HO: ${escapeHtml(scenario.HO)}</span>` : ''}</span>
                 </div>
                 <div class="scenario-meta-badges">
-                    <span class="badge system-badge" style="color: ${systemColor}; background-color: ${systemBackgroundColor}; ">${systemIcon} ${systemName}</span>
+                    <span class="badge system-badge" style="color: ${systemColor}; background-color: ${systemBackgroundColor}; ">${systemIcon} ${escapeHtml(systemName)}</span>
                     ${roleHtml ? `<div class="scenario-role">${roleHtml}</div>` : ''}
                     ${scenario.date ? `<span class="badge date-badge">${scenario.date}</span>` : ''}
                 </div>
