@@ -24,7 +24,19 @@ const listViews = [
     searchInputId: 'gmSearchInput',
     emptyIcon: '🎲',
     emptyMessage: '該当するGMシナリオがありません。',
-    baseFilter: s => Array.isArray(s.role) && s.role.includes('GM'),
+    baseFilter: s => Array.isArray(s.role) &&
+      s.role.some(role => role === 'GM' || role.startsWith('GM：')),
+    activeSystemFilter: 'all',
+  },
+  {
+    // 行きたいシナリオ
+    tabId: 'tab-3',
+    gridId: 'wantToGoGrid',
+    searchInputId: 'wantToGoSearchInput',
+    emptyIcon: '🗺️',
+    emptyMessage: '行きたいシナリオはまだありません。',
+    dataSource: () => wantToGoScenarios,
+    baseFilter: null,
     activeSystemFilter: 'all',
   },
 ];
@@ -73,14 +85,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       tabContents.forEach(tabContent => {
         tabContent.classList.remove('selected');
       });
-      activeTabId = tabMenuItem.dataset.id;
-      document.getElementById(activeTabId).classList.add('selected');
+      const tabId = tabMenuItem.dataset.id;
+      document.getElementById(tabId).classList.add('selected');
 
       // スライドインジケーターの位置を更新
       slideIndicator.style.transform = `translateX(${index * 100}%)`;
-      bindActiveSearchInput();
-      updateTabUI();
-      filterScenarios();
+      const activeView = listViews.find(view => view.tabId === tabId);
+      if (activeView) filterScenarios(activeView);
     });
   });
 });
@@ -201,12 +212,11 @@ function compareByName(a, b) {
 }
 
 // フィルタリングと表示
-function filterScenarios() {
-  const activeTab = document.querySelector('.tab-content.selected');
-  const searchInput = activeTab?.querySelector('.search-box input');
+function filterScenarios(view) {
+  const searchInput = document.getElementById(view.searchInputId);
   const searchValue = searchInput ? searchInput.value : '';
 
-  const dataSource = activeTabId === 'tab-3' ? wantToGoScenarios : scenarios;
+  const dataSource = view.dataSource ? view.dataSource() : scenarios;
   let filtered = [...dataSource];
 
   // 一覧ごとの絞り込み（GMできるシナリオなど）
@@ -217,12 +227,6 @@ function filterScenarios() {
   // システムフィルタ
   if (view.activeSystemFilter !== 'all') {
     filtered = filtered.filter(s => s.system === view.activeSystemFilter);
-  }
-
-  // タブフィルタ
-  if (activeTabId === 'tab-2') {
-    console.log('GMタブが選択されました', filtered);
-    filtered = filtered.filter(s => s.role && s.role.includes('GM') || (s.role && s.role.some(r => r.startsWith('GM：'))));
   }
 
   // 検索フィルタ
@@ -256,74 +260,7 @@ function filterScenarios() {
 
 // シナリオを表示
 function renderScenarios() {
-  updateTabUI();
-  filterScenarios();
   listViews.forEach(view => filterScenarios(view));
-  // updateStats();
-}
-
-function bindActiveSearchInput() {
-  const activeTab = document.querySelector('.tab-content.selected');
-  const searchInput = activeTab?.querySelector('.search-box input');
-  if (!searchInput) return;
-
-  const currentInput = document.querySelector('.search-box input[data-bound="true"]');
-  if (currentInput && currentInput !== searchInput) {
-    currentInput.removeAttribute('data-bound');
-  }
-
-  searchInput.setAttribute('data-bound', 'true');
-  searchInput.removeEventListener('input', filterScenarios);
-  searchInput.addEventListener('input', filterScenarios);
-}
-
-function bindFilterTagInteractions() {
-  const tabContainer = document.querySelector('.tab-container');
-  if (!tabContainer) return;
-
-  tabContainer.onclick = (event) => {
-    const filterTag = event.target.closest('.filter-tag');
-    if (!filterTag) return;
-
-    const activeTab = document.querySelector('.tab-content.selected');
-    const filterTags = activeTab?.querySelectorAll('.filter-tag');
-    if (!filterTags) return;
-
-    filterTags.forEach(tag => tag.classList.remove('selected'));
-    filterTag.classList.add('selected');
-    activeSystemFilter = filterTag.dataset.filter || 'all';
-    filterScenarios();
-  };
-}
-
-function updateTabUI() {
-  const activeTab = document.querySelector('.tab-content.selected');
-  const searchInput = activeTab?.querySelector('.search-box input');
-  if (!searchInput) return;
-
-  const emptyState = activeTab?.querySelector('.empty-state');
-  const emptyStateMessage = emptyState?.querySelector('p');
-  const emptyStateIcon = emptyState?.querySelector('.empty-state-icon');
-
-  if (activeTabId === 'tab-2') {
-    searchInput.placeholder = 'GMできるシナリオ名で検索';
-    if (emptyStateMessage) emptyStateMessage.textContent = 'GMできるシナリオがまだありません。';
-    if (emptyStateIcon) emptyStateIcon.textContent = '🎭';
-  } else if (activeTabId === 'tab-3') {
-    searchInput.placeholder = '行きたいシナリオ名で検索';
-    if (emptyStateMessage) emptyStateMessage.textContent = '行きたいシナリオはまだありません。';
-    if (emptyStateIcon) emptyStateIcon.textContent = '🗺️';
-  } else {
-    searchInput.placeholder = 'シナリオ名で検索';
-    if (emptyStateMessage) emptyStateMessage.textContent = '通過済みシナリオがまだありません。';
-    if (emptyStateIcon) emptyStateIcon.textContent = '📚';
-  }
-
-  const filterTags = activeTab?.querySelectorAll('.filter-tag');
-  filterTags?.forEach(tag => {
-    const isSelected = (tag.dataset.filter || 'all') === activeSystemFilter;
-    tag.classList.toggle('selected', isSelected);
-  });
 }
 
 // フィルタされたシナリオを表示
@@ -332,17 +269,10 @@ function renderFilteredScenarios(filtered, view) {
   if (!grid) return;
 
   if (filtered.length === 0) {
-    const emptyStateIcon = activeTabId === 'tab-2' ? '🎭' : activeTabId === 'tab-3' ? '🗺️' : '📚';
-    const emptyStateMessage = activeTabId === 'tab-2'
-      ? 'GMできるシナリオがまだありません。'
-      : activeTabId === 'tab-3'
-        ? '行きたいシナリオはまだありません。'
-        : '通過済みシナリオがまだありません。';
-
     grid.innerHTML = `
             <div class="empty-state">
-                <div class="empty-state-icon">${emptyStateIcon}</div>
-                <p>${emptyStateMessage}</p>
+                <div class="empty-state-icon">${view.emptyIcon}</div>
+                <p>${view.emptyMessage}</p>
             </div>
         `;
     return;
